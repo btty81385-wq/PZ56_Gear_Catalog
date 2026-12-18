@@ -4,7 +4,9 @@ const count = document.querySelector("#count");
 const search = document.querySelector("#search");
 const category = document.querySelector("#category");
 const sort = document.querySelector("#sort");
+const highRating = document.querySelector("#high-rating");
 let allProducts = [];
+
 function renderProducts(items) {
   list.replaceChildren();
   if (!items.length) {
@@ -32,13 +34,42 @@ function renderProducts(items) {
     list.append(card);
   }
 }
+
 function applyFilters() {
   // TODO 1: получите строку поиска (без пробелов по краям, в нижнем регистре).
+  const query = search.value.trim().toLocaleLowerCase("ru-RU");
+
   // TODO 2: создайте копию allProducts и отфильтруйте по названию.
+  let result = [...allProducts].filter(
+    (item) =>
+      typeof item.name === "string" &&
+      item.name.toLocaleLowerCase("ru-RU").includes(query)
+  );
+
   // TODO 3: примените фильтр категории, если выбран не 'all'.
+  if (category.value !== "all") {
+    result = result.filter((item) => item.category === category.value);
+  }
+
+  // Дополнительное задание: фильтр «Рейтинг не ниже 4,7»
+  if (highRating && highRating.checked) {
+    result = result.filter((item) => Number(item.rating) >= 4.7);
+  }
+
   // TODO 4: отсортируйте копию по выбранному режиму (цена ↑/↓, название).
+  if (sort.value === "price-asc") {
+    result.sort((a, b) => a.price - b.price);
+  } else if (sort.value === "price-desc") {
+    result.sort((a, b) => b.price - a.price);
+  } else if (sort.value === "name") {
+    result.sort((a, b) => a.name.localeCompare(b.name, "ru"));
+  }
+
   // TODO 5: вызовите renderProducts и обновите count.
+  renderProducts(result);
+  count.textContent = result.length;
 }
+
 async function loadProducts() {
   try {
     const response = await fetch("/api/products");
@@ -47,10 +78,19 @@ async function loadProducts() {
     allProducts = data.items;
     status.textContent = "Каталог получен с сервера.";
     // TODO 6: вызовите applyFilters после получения данных.
+    applyFilters();
   } catch (error) {
     status.textContent = "Не удалось загрузить каталог: " + error.message;
     status.classList.add("error");
   }
 }
+
 // TODO 7: подпишитесь на input у search и change у category и sort.
+search.addEventListener("input", applyFilters);
+category.addEventListener("change", applyFilters);
+sort.addEventListener("change", applyFilters);
+if (highRating) {
+  highRating.addEventListener("change", applyFilters);
+}
+
 loadProducts();
